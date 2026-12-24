@@ -23,6 +23,10 @@ In direct mode, DNS/TCP checks target the API hostname and port 443. With a prox
 
 ## Installation and Quick Start
 
+> **Version notice:** The current public stable v0.1.2 supports only `check`. `doctor` and `mcp` are unreleased v0.2.0 preview features. Installing from PyPI, pipx or the latest Release will not give you these new commands. Preview testers should install the exact reviewed source snapshot linked in [PR #6](https://github.com/x549d/ai-netdoctor/pull/6) after maintainer review.
+
+### Stable version (network checks)
+
 Install from [PyPI](https://pypi.org/project/ai-netdoctor/) with Python 3.10 or later, then run the CLI.
 
 ```bash
@@ -32,31 +36,35 @@ ai-netdoctor check openai
 
 If you already use pipx, `pipx install ai-netdoctor` installs the CLI in its own environment. Wheels are also available on [GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest).
 
-You need **Python 3.10 or later**. CI covers Python 3.10–3.13 on Linux, Windows, and macOS. On the [repository page](https://github.com/x549d/ai-netdoctor), choose **Code → Download ZIP** and extract it, or obtain a repository copy. Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access to download build dependencies, HTTPX, and its dependencies.
+### Preview version (quick diagnosis and MCP)
 
-### Windows / PowerShell
+You need **Python 3.10 or later**. Download and extract the reviewed exact-commit source ZIP from the PR #6 preview notes. Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access for build and runtime dependencies; the installed offline check requires no network.
+
+#### Windows / PowerShell
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\ai-netdoctor.exe check openai
+.\.venv\Scripts\ai-netdoctor.exe --version
+.\.venv\Scripts\ai-netdoctor.exe doctor --offline --lang en
 ```
 
 You do not need to activate the virtual environment. You can also run the module:
 
 ```powershell
-.\.venv\Scripts\python.exe -m ai_netdoctor check openai
+.\.venv\Scripts\python.exe -m ai_netdoctor doctor --offline --lang en
 ```
 
-### macOS / Linux
+#### macOS / Linux
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install .
-.venv/bin/ai-netdoctor check openai
+.venv/bin/ai-netdoctor --version
+.venv/bin/ai-netdoctor doctor --offline --lang en
 ```
 
-If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
+Expect `AI NetDoctor 0.2.0` and `5/5` built-in simulations passed. This confirms installation and the offline simulations, **not real AI applications, models or account health**. If you see v0.1.2 or an unknown `doctor` command, check the source snapshot and virtual environment; the stable version lacks these features. If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
 
 ## Quick diagnosis for everyday users (v0.2.0 preview)
 

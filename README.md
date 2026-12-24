@@ -23,6 +23,10 @@ AI NetDoctor 是一款轻量级 Python 命令行工具，用于 AI API 网络连
 
 ## 安装与快速开始
 
+> **版本提示：** 当前公开稳定版 v0.1.2 只支持 `check`。`doctor` 和 `mcp` 是尚未发布的 v0.2.0 预览功能。不要用 PyPI、pipx 或 latest Release 安装旧版后尝试新命令。预览版试用者应在维护者审查后通过 [PR #6](https://github.com/x549d/ai-netdoctor/pull/6) 中的指定提交源码快照安装。
+
+### 稳定版（网络检查）
+
 使用 Python 3.10 或更高版本，从 [PyPI](https://pypi.org/project/ai-netdoctor/) 安装后即可运行 CLI。
 
 ```bash
@@ -32,31 +36,35 @@ ai-netdoctor check openai
 
 如果已安装 pipx，也可以运行 `pipx install ai-netdoctor`，让 CLI 使用独立的环境。[GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest) 提供 wheel 下载。
 
-需要 **Python 3.10 或更高版本**。CI 在 Linux、Windows 和 macOS 上覆盖 Python 3.10–3.13。在 [仓库页面](https://github.com/x549d/ai-netdoctor) 选择 **Code → Download ZIP** 并解压，或获取仓库副本，然后进入包含 `pyproject.toml` 的目录。安装需要联网下载构建依赖、HTTPX 及其依赖。
+### 预览版（普通用户一键诊断、MCP）
 
-### Windows / PowerShell
+需要 **Python 3.10 或更高版本**。从 PR #6 的试用说明下载已审查的精确提交源码 ZIP 并解压，再进入包含 `pyproject.toml` 的目录。安装需要联网下载构建及运行依赖；安装后可以完全离线自检。
+
+#### Windows / PowerShell
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\ai-netdoctor.exe check openai
+.\.venv\Scripts\ai-netdoctor.exe --version
+.\.venv\Scripts\ai-netdoctor.exe doctor --offline --lang zh
 ```
 
 无需激活虚拟环境。也可使用模块方式运行：
 
 ```powershell
-.\.venv\Scripts\python.exe -m ai_netdoctor check openai
+.\.venv\Scripts\python.exe -m ai_netdoctor doctor --offline --lang zh
 ```
 
-### macOS / Linux
+#### macOS / Linux
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install .
-.venv/bin/ai-netdoctor check openai
+.venv/bin/ai-netdoctor --version
+.venv/bin/ai-netdoctor doctor --offline --lang zh
 ```
 
-若系统提示缺少 venv 或 pip，请先通过系统的软件包管理器安装对应的 Python 组件。
+看到 `AI NetDoctor 0.2.0` 和内置模拟 `5/5` 通过即可确认安装和离线模拟正常；**不代表真实 AI 应用、模型或账户正常**。如果版本是 v0.1.2 或提示 `doctor` 不存在，说明装的是稳定旧版，请检查下载的源码及所用虚拟环境。若系统提示缺少 venv 或 pip，请先通过系统的软件包管理器安装对应的 Python 组件。
 
 ## 普通用户：一键诊断（v0.2.0 预览版）
 
