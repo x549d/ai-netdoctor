@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0 (preview)
+
+- 增加 `mcp list`、`mcp watch`、`mcp compare` 与 `mcp selftest`，支持只读进程树观察、脱敏 JSON 和内置离线 stdio 模拟。
+- 依据 PID 与启动时间追踪可观测子孙进程，区分根进程不可观测和 PID 复用；不判定内存泄漏、不终止现有进程。
+- 仅新增 `psutil` 运行依赖；原有网络检查命令、JSON 字段和退出码保持兼容。
+
 ## v0.1.2
 
 - Python 包使用 SPDX `MIT` 许可证元数据并附带许可证文件，补充仓库、Issue 和更新日志链接。

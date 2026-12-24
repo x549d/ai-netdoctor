@@ -1,10 +1,10 @@
 # AI NetDoctor
 
-[简体中文](README.md) | [English](README_EN.md)
+[简体中文](https://github.com/x549d/ai-netdoctor/blob/main/README.md) | [English](https://github.com/x549d/ai-netdoctor/blob/main/README_EN.md)
 
-AI NetDoctor is a lightweight Python command-line tool for troubleshooting network connectivity to the OpenAI, Claude, and Gemini APIs. It checks DNS resolution, TCP ports, and HTTPS responses, using a direct connection or an explicitly configured HTTP(S) proxy. It displays explanations and suggested actions in the terminal and can output JSON reports.
+AI NetDoctor is a lightweight Python CLI for AI API connectivity and local AI-agent process diagnostics. It checks DNS resolution, TCP ports, and HTTPS responses, using a direct connection or an explicitly configured HTTP(S) proxy. It displays explanations and suggested actions in the terminal and can output JSON reports.
 
-> No API key is required. This tool checks network connectivity and HTTP responses only; it does not validate keys, account quotas, permissions, or successful model requests.
+> No API key is required. The network check tests connectivity and HTTP responses only; it does not validate keys, account quotas, permissions, or successful model requests.
 
 ## Features and Check Scope
 
@@ -57,6 +57,33 @@ python3 -m venv .venv
 ```
 
 If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
+
+## Experimental: MCP Lifecycle Diagnostics (v0.2.0 preview)
+
+One CLI, no API key, no background service. The new process mode adds only the cross-platform `psutil` dependency.
+These commands are available in v0.2.0 source builds; v0.1.x does not include them.
+
+```sh
+ai-netdoctor mcp list
+ai-netdoctor mcp watch --pid 1234 --duration 30 --interval 1
+ai-netdoctor mcp watch --pid 1234 --duration 30 --json > lifecycle.json
+ai-netdoctor mcp compare --pid 1234 --json > comparison.json
+ai-netdoctor mcp selftest
+```
+
+1. Use `mcp list` or your OS Task Manager to find the actual Codex/Claude root PID (replace 1234).
+   The list is local-only; generic Node-hosted agents may require manual PID selection.
+2. Start a bounded observation, then open/close or resume a normal agent session while the tool runs.
+3. Compare descendant counts and summed RSS across samples. If the root is no longer observed, previously observed descendants can still be tracked.
+4. Review the JSON locally and attach only relevant, reviewed data to an existing issue or a field feedback report.
+
+For a guided comparison, `mcp compare` prompts for a baseline, session switches and a final observation window (10 seconds each by default). Its JSON includes a separate built-in EOF control, checking whether a synthetic server stays alive with stdin open then exits when stdin is closed. Prompted phases are not verified user actions or measured EOF in the host.
+
+The watch report excludes real PIDs, arbitrary names, command lines, paths, environment variables, credentials and conversation data; it shows allowlisted process families and relative sample times. **It does not identify individual MCP servers or infer that a process is unused**, and never stops existing processes. Counts include all observed descendants, not only MCP. Sampling can miss processes and summed RSS can double-count shared memory. A surviving or growing process tree is an observation, not a leak verdict.
+
+`mcp selftest` runs five small, offline synthetic stdio fixtures: normal response, timeout, early exit, a helper alive after tool discovery which the fixture then reaps, and an explicit EOF control. It exercises only the built-in fixtures, not an installed agent, a real MCP connection, or complete protocol conformance. The timeout kills only the directly owned test subprocess. No external commands or model requests are run.
+
+Exit codes: 0 for a completed observation or all expected fixture outcomes, 1 for an unexpected fixture result, 2 for invalid arguments/unobservable root, 130 if interrupted. Observation exit 0 does not mean the observed agent is healthy.
 
 ## Commands and Common Tasks
 
@@ -192,13 +219,13 @@ Probe URLs are fixed; the current command cannot change the API base URL, reques
 
 ## Contributing and feedback
 
-- Read the [contributing guide](CONTRIBUTING.md) for local tests and the PR process.
-- Read the [code of conduct](CODE_OF_CONDUCT.md) for community standards and conduct reporting.
-- Read the [security policy](SECURITY.md) for private vulnerability reporting.
+- Read the [contributing guide](https://github.com/x549d/ai-netdoctor/blob/main/CONTRIBUTING.md) for local tests and the PR process.
+- Read the [code of conduct](https://github.com/x549d/ai-netdoctor/blob/main/CODE_OF_CONDUCT.md) for community standards and conduct reporting.
+- Read the [security policy](https://github.com/x549d/ai-netdoctor/blob/main/SECURITY.md) for private vulnerability reporting.
 - File a [bug report](https://github.com/x549d/ai-netdoctor/issues/new?template=bug.yml) for a reproducible problem.
 - Open a [feature request](https://github.com/x549d/ai-netdoctor/issues/new?template=feature_request.yml) to explain a need, use case, and expected outcome.
 - Share [trial feedback](https://github.com/x549d/ai-netdoctor/issues/new?template=field-feedback.yml) about whether the tool helped narrow down a real connection problem.
 
 ## License
 
-This tool is available under the [MIT License](LICENSE) and is provided "as is", without warranty.
+This tool is available under the [MIT License](https://github.com/x549d/ai-netdoctor/blob/main/LICENSE) and is provided "as is", without warranty.

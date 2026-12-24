@@ -1,3 +1,3 @@
-"""AI NetDoctor: network diagnostics without API credentials."""
+"""AI NetDoctor: network and process diagnostics without API credentials."""
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"

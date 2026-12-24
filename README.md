@@ -1,10 +1,10 @@
 # AI NetDoctor
 
-[简体中文](README.md) | [English](README_EN.md)
+[简体中文](https://github.com/x549d/ai-netdoctor/blob/main/README.md) | [English](https://github.com/x549d/ai-netdoctor/blob/main/README_EN.md)
 
-AI NetDoctor 是一款轻量级 Python 命令行工具，用于排查访问 OpenAI、Claude 和 Gemini API 时的网络连接问题。它检查 DNS 解析、TCP 端口连接和 HTTPS 响应，支持直连或显式指定 HTTP(S) 代理，并在终端显示逐项解释和处理建议，也可输出 JSON 报告。
+AI NetDoctor 是一款轻量级 Python 命令行工具，用于 AI API 网络连接和本地 AI Agent 进程诊断。它检查 DNS 解析、TCP 端口连接和 HTTPS 响应，支持直连或显式指定 HTTP(S) 代理，并在终端显示逐项解释和处理建议，也可输出 JSON 报告。
 
-> 无需 API Key。本工具只检查网络连通性和 HTTP 响应，不验证密钥、账户额度、权限或模型调用是否成功。
+> 无需 API Key。网络检查仅检查连通性和 HTTP 响应，不验证密钥、账户额度、权限或模型调用是否成功。
 
 ## 功能与检查范围
 
@@ -57,6 +57,32 @@ python3 -m venv .venv
 ```
 
 若系统提示缺少 venv 或 pip，请先通过系统的软件包管理器安装对应的 Python 组件。
+
+## 实验功能：MCP 生命周期诊断（v0.2.0 预览版）
+
+无需 API Key，无需后台服务，仍使用同一个 CLI。进程模式仅新增跨平台依赖 `psutil`。
+以下命令适用于 v0.2.0 源码构建；v0.1.x 不包含这些命令。
+
+```sh
+ai-netdoctor mcp list
+ai-netdoctor mcp watch --pid 1234 --duration 30 --interval 1
+ai-netdoctor mcp watch --pid 1234 --duration 30 --json > lifecycle.json
+ai-netdoctor mcp compare --pid 1234 --json > comparison.json
+ai-netdoctor mcp selftest
+```
+
+1. 使用 `mcp list` 或系统任务管理器查找 Codex/Claude 的实际根进程 PID（替换 1234）；通用 Node 进程可能需要手动选择。列表仅供本地查看。
+2. 开始限时观察，在观察期间正常打开、关闭或恢复 Agent 会话。
+3. 比较各采样点的子孙进程数量和内存总和。根进程不再可观测时，仍可追踪之前观测到的存活子孙进程。
+4. 在本地查看 JSON，人工审查后仅在相关 Issue 或试用反馈中附上必要信息。
+
+`mcp compare` 提示基线观察、切换会话、切换后观察三个阶段（默认各 10 秒），并在同一 JSON 报告中附上独立内置 EOF 控制测试，验证模拟服务可在保持输入打开时存活，在关闭标准输入后退出。阶段标签不证明用户真的切换了会话，也不证明实际 Agent 已发送 EOF。
+
+观察报告不输出真实 PID、任意进程名称、命令行参数、路径、环境变量、凭证及对话内容，只包含固定分类与相对采样时间。**不判断哪个进程一定是 MCP 服务或已无用**，也不会终止现有进程。统计范围包含所有可观测的子孙进程；采样可能遗漏进程，RSS 总和可能重复计算共享内存。进程存活或增长并不等同于内存泄漏。
+
+`mcp selftest` 运行五种内置离线模拟：正常响应、超时、提前退出、工具发现响应后辅助进程仍存活（随后由模拟进程回收）、显式 EOF 控制测试。只验证内置场景，不测试已安装 Agent、真实 MCP 连接或完整协议兼容性。超时只终止工具自行启动的测试子进程，不执行外部命令或调用模型。
+
+退出码：观察完成或模拟结果全部符合预期为 0；模拟结果不符合预期为 1；参数错误或根进程不可观测为 2；主动中断为 130。观察退出码 0 不代表 Agent 一定健康。
 
 ## 命令与常用操作
 
@@ -192,13 +218,13 @@ Test-NetConnection 127.0.0.1 -Port 7897
 
 ## 参与项目
 
-- [贡献指南](CONTRIBUTING.md)介绍本地测试和 PR 流程。
-- [社区行为准则](CODE_OF_CONDUCT.md)说明社区规范和违规举报流程。
-- [安全政策](SECURITY.md)说明如何私下报告漏洞。
+- [贡献指南](https://github.com/x549d/ai-netdoctor/blob/main/CONTRIBUTING.md)介绍本地测试和 PR 流程。
+- [社区行为准则](https://github.com/x549d/ai-netdoctor/blob/main/CODE_OF_CONDUCT.md)说明社区规范和违规举报流程。
+- [安全政策](https://github.com/x549d/ai-netdoctor/blob/main/SECURITY.md)说明如何私下报告漏洞。
 - [故障报告](https://github.com/x549d/ai-netdoctor/issues/new?template=bug.yml)用于提交可复现的问题。
 - [功能建议](https://github.com/x549d/ai-netdoctor/issues/new?template=feature_request.yml)用于说明需求、使用场景和预期效果。
 - [试用反馈](https://github.com/x549d/ai-netdoctor/issues/new?template=field-feedback.yml)用于分享工具在实际排查中是否帮助缩小了问题范围。
 
 ## 许可证
 
-本工具采用 [MIT 许可证](LICENSE)，按“原样”提供，不附带任何担保。
+本工具采用 [MIT 许可证](https://github.com/x549d/ai-netdoctor/blob/main/LICENSE)，按“原样”提供，不附带任何担保。

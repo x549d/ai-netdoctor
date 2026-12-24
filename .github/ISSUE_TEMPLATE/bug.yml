@@ -15,14 +15,14 @@ body:
     id: reproduction
     attributes:
       label: Steps to reproduce / 复现步骤
-      description: Include the provider, direct or proxy mode, and a redacted command. 请说明服务商、直连或代理模式，并提供脱敏命令。
+      description: Include provider and connection mode or agent/version and observation steps. Provide a redacted command. 请说明服务商及连接模式，或 Agent 版本和观察步骤，并提供脱敏命令。
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
       label: Expected and actual behavior / 预期与实际结果
-      description: A redacted stage name and HTTP status are usually enough. 通常只需提供脱敏后的故障阶段和 HTTP 状态码。
+      description: Provide only relevant redacted stage/status or observation samples. Do not paste raw process lists or logs. 提供脱敏故障阶段/状态码或采样结果，不要粘贴原始进程列表和日志。
     validations:
       required: true
   - type: checkboxes
@@ -30,5 +30,5 @@ body:
     attributes:
       label: Before posting / 提交前
       options:
-        - label: I removed credentials and private network details. 我已移除凭证和私有网络信息。
+        - label: I removed credentials, private network details, real PIDs, paths and conversation content. 我已移除凭证、私有网络信息、真实 PID、路径及对话内容。
           required: true
