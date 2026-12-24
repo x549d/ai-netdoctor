@@ -29,6 +29,13 @@ def main(argv=None):
     check.add_argument("--proxy", help="Explicit HTTP(S) proxy, e.g. http://127.0.0.1:7897")
     check.add_argument("--timeout", type=positive_timeout, default=5.0, help="Per-stage/HTTP operation timeout in seconds (default: 5)")
     check.add_argument("--json", action="store_true", dest="as_json", help="Print one JSON object with a results array")
+    quick = commands.add_parser("doctor", help="Plain-language network and local diagnostic summary")
+    quick.add_argument("provider", nargs="?", choices=tuple(TARGETS), help="One provider; default checks all")
+    quick.add_argument("--lang", choices=("zh", "en"), help="Output language; defaults to system locale")
+    quick.add_argument("--offline", action="store_true", help="Run local checks and simulations only")
+    quick.add_argument("--repair", action="store_true", help="Retry selected transient network failures once on the same route")
+    quick.add_argument("--proxy", help="Explicit HTTP(S) proxy, e.g. http://127.0.0.1:7897")
+    quick.add_argument("--timeout", type=positive_timeout, default=5.0, help="Per-stage timeout, maximum 30 seconds")
     mcp = commands.add_parser("mcp", help="Read-only local process observations and offline fixture checks")
     mcp_commands = mcp.add_subparsers(dest="mcp_command", required=True)
     mcp_commands.add_parser("list", help="List locally recognized agent root PID candidates")
@@ -45,6 +52,17 @@ def main(argv=None):
     for command in (watch, compare, fixture):
         command.add_argument("--json", action="store_true", dest="as_json", help="Structured shareable report")
     args = parser.parse_args(argv)
+    if args.command == "doctor":
+        if args.offline and (args.provider or args.proxy or args.repair):
+            parser.error("offline mode cannot be combined with a provider, --proxy, or --repair")
+        if args.timeout > 30:
+            parser.error("doctor timeout must be <= 30 seconds")
+        try:
+            parse_proxy(args.proxy)
+        except ValueError as exc:
+            parser.error(str(exc))
+        from .doctor import run_doctor
+        return run_doctor(args)
     if args.command == "mcp":
         return run_mcp(args, parser)
     if args.all and args.provider:

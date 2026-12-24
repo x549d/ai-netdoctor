@@ -58,6 +58,22 @@ python3 -m venv .venv
 
 If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
 
+## Quick diagnosis for everyday users (v0.2.0 preview)
+
+No log-reading skills required:
+
+```sh
+ai-netdoctor doctor --lang en
+ai-netdoctor doctor openai --lang en --repair
+ai-netdoctor doctor --offline --lang en
+```
+
+- The first command checks three fixed API endpoints and summarizes local agent process candidates and five offline simulations in plain language. Specify one provider to check only that target. Language defaults to the system locale for Chinese/English; use `--lang zh` for Chinese.
+- The second retries selected OpenAI transport timeouts or interrupted/invalid HTTP responses once, on the same route with a longer wait. Reports if an HTTP response is recovered. Never automatically retries HTTP throttling, access refusals, TLS errors, or proxy authentication errors.
+- The third runs entirely offline. Successful simulations do not prove the installed client or real MCP servers work.
+
+Explicitly use `--proxy http://127.0.0.1:7897` (example port) for proxy checks; otherwise the probe uses direct connectivity, ignoring system/environment proxies. No system settings are modified, existing processes are never killed, TLS verification and access controls are not bypassed, and no API key is sent. Plain-language steps guide manual fixes. Automatic retries can resolve transient connection interruptions but do not guarantee an app repair. An OK label applies only to that check; HTTP 401 is expected without credentials, not proof of app login, model access, or quota. Exit 1 means target reachability was not confirmed or built-in simulations failed; 0 means selected targets answered with non-407 HTTP responses and simulations passed (warnings may still need attention); 2 means invalid arguments; 130 means interrupted.
+
 ## Experimental: MCP Lifecycle Diagnostics (v0.2.0 preview)
 
 One CLI, no API key, no background service. The new process mode adds only the cross-platform `psutil` dependency.
