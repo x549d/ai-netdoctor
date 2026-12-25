@@ -1,10 +1,10 @@
 # AI NetDoctor
 
-[简体中文](README.md) | [English](README_EN.md)
+[简体中文](https://github.com/x549d/ai-netdoctor/blob/main/README.md) | [English](https://github.com/x549d/ai-netdoctor/blob/main/README_EN.md)
 
-AI NetDoctor is a lightweight Python command-line tool for troubleshooting network connectivity to the OpenAI, Claude, and Gemini APIs. It checks DNS resolution, TCP ports, and HTTPS responses, using a direct connection or an explicitly configured HTTP(S) proxy. It displays explanations and suggested actions in the terminal and can output JSON reports.
+AI NetDoctor is a lightweight Python CLI for AI API connectivity and local AI-agent process diagnostics. It checks DNS resolution, TCP ports, and HTTPS responses, using a direct connection or an explicitly configured HTTP(S) proxy. It displays explanations and suggested actions in the terminal and can output JSON reports.
 
-> No API key is required. This tool checks network connectivity and HTTP responses only; it does not validate keys, account quotas, permissions, or successful model requests.
+> No API key is required. The network check tests connectivity and HTTP responses only; it does not validate keys, account quotas, permissions, or successful model requests.
 
 ## Features and Check Scope
 
@@ -23,40 +23,104 @@ In direct mode, DNS/TCP checks target the API hostname and port 443. With a prox
 
 ## Installation and Quick Start
 
+This page describes v0.2.0. The `doctor` and `mcp` commands require v0.2.0 or later; v0.1.x supports network checks only. Check the installed version before running the new commands.
+
+### PyPI / pipx (published versions)
+
 Install from [PyPI](https://pypi.org/project/ai-netdoctor/) with Python 3.10 or later, then run the CLI.
 
 ```bash
-python -m pip install ai-netdoctor
-ai-netdoctor check openai
+python -m pip install --upgrade ai-netdoctor
+ai-netdoctor --version
+ai-netdoctor doctor --offline --lang en
 ```
 
-If you already use pipx, `pipx install ai-netdoctor` installs the CLI in its own environment. Wheels are also available on [GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest).
+If you already use pipx, `pipx install ai-netdoctor` (or `pipx upgrade ai-netdoctor` for an existing installation) installs the CLI in its own environment. Run `doctor` only if `--version` reports 0.2.0 or later. Wheels are also available on [GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest).
 
-You need **Python 3.10 or later**. CI covers Python 3.10–3.13 on Linux, Windows, and macOS. On the [repository page](https://github.com/x549d/ai-netdoctor), choose **Code → Download ZIP** and extract it, or obtain a repository copy. Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access to download build dependencies, HTTPX, and its dependencies.
+### Install from source
 
-### Windows / PowerShell
+You need **Python 3.10 or later**. Download and extract the source ZIP from the reviewed [v0.2.0 release tag](https://github.com/x549d/ai-netdoctor/releases/tag/v0.2.0), once available; before release, use the exact reviewed preview commit linked in [PR #6](https://github.com/x549d/ai-netdoctor/pull/6). Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access for build and runtime dependencies; the installed offline check requires no network.
+
+#### Windows / PowerShell
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\ai-netdoctor.exe check openai
+.\.venv\Scripts\ai-netdoctor.exe --version
+.\.venv\Scripts\ai-netdoctor.exe doctor --offline --lang en
 ```
 
 You do not need to activate the virtual environment. You can also run the module:
 
 ```powershell
-.\.venv\Scripts\python.exe -m ai_netdoctor check openai
+.\.venv\Scripts\python.exe -m ai_netdoctor doctor --offline --lang en
 ```
 
-### macOS / Linux
+#### macOS / Linux
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install .
-.venv/bin/ai-netdoctor check openai
+.venv/bin/ai-netdoctor --version
+.venv/bin/ai-netdoctor doctor --offline --lang en
 ```
 
-If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
+Expect `AI NetDoctor 0.2.0` and `5/5` built-in simulations passed. This confirms installation and the offline simulations, **not real AI applications, models or account health**. If you see v0.1.2 or an unknown `doctor` command, check the source snapshot and virtual environment; the stable version lacks these features. If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
+
+## One-click interactive console
+
+After installing 0.2.0, run `ai-netdoctor` in an interactive terminal to open the menu, or explicitly run:
+
+```sh
+ai-netdoctor menu --lang en
+```
+
+On Windows, after installing into the source folder's `.venv`, **double-click `start-ai-netdoctor.cmd`**. For a PyPI install, double-click the environment's Scripts/ai-netdoctor.exe or run the command above. The launcher never installs software automatically.
+
+Choose the symptom: 1 not sure what is wrong (all services, direct), 2 one AI will not connect, 3 connection drops or proxy (safe retry), 4 check this tool offline, 5 freezes/high memory, 6 slows down after switching chats, 7 toggle Chinese/English, 0 exit. Findings, next steps and a summary are shown separately; a server response does not establish account or chat health. Pick a candidate by its number instead of typing a PID; results are in plain language. No system settings are changed or existing processes stopped; only selecting a network check sends key-free fixed HTTPS probes. Existing CLI commands and JSON stay compatible; a noninteractive invocation without arguments remains a usage error.
+
+## Quick diagnosis for everyday users (v0.2.0)
+
+No log-reading skills required:
+
+```sh
+ai-netdoctor doctor --lang en
+ai-netdoctor doctor openai --lang en --repair
+ai-netdoctor doctor --offline --lang en
+```
+
+- The first command checks three fixed API endpoints and summarizes local agent process candidates and five offline simulations in plain language. Specify one provider to check only that target. Language defaults to the system locale for Chinese/English; use `--lang zh` for Chinese.
+- The second retries selected OpenAI transport timeouts or interrupted/invalid HTTP responses once, on the same route with a longer wait. Reports if an HTTP response is recovered. Never automatically retries HTTP throttling, access refusals, TLS errors, or proxy authentication errors.
+- The third runs entirely offline. Successful simulations do not prove the installed client or real MCP servers work.
+
+Explicitly use `--proxy http://127.0.0.1:7897` (example port) for proxy checks; otherwise the probe uses direct connectivity, ignoring system/environment proxies. No system settings are modified, existing processes are never killed, TLS verification and access controls are not bypassed, and no API key is sent. Plain-language steps guide manual fixes. Automatic retries can resolve transient connection interruptions but do not guarantee an app repair. An OK label applies only to that check; HTTP 401 is expected without credentials, not proof of app login, model access, or quota. Exit 1 means target reachability was not confirmed or built-in simulations failed; 0 means selected targets answered with non-407 HTTP responses and simulations passed (warnings may still need attention); 2 means invalid arguments; 130 means interrupted.
+
+## Experimental: MCP Lifecycle Diagnostics (v0.2.0)
+
+One CLI, no API key, no background service. The new process mode adds only the cross-platform `psutil` dependency.
+These commands are available in v0.2.0 or later; v0.1.x does not include them.
+
+```sh
+ai-netdoctor mcp list
+ai-netdoctor mcp watch --pid 1234 --duration 30 --interval 1
+ai-netdoctor mcp watch --pid 1234 --duration 30 --json > lifecycle.json
+ai-netdoctor mcp compare --pid 1234 --json > comparison.json
+ai-netdoctor mcp selftest
+```
+
+1. Use `mcp list` or your OS Task Manager to find the actual Codex/Claude root PID (replace 1234).
+   The list is local-only; generic Node-hosted agents may require manual PID selection.
+2. Start a bounded observation, then open/close or resume a normal agent session while the tool runs.
+3. Compare descendant counts and summed RSS across samples. If the root is no longer observed, previously observed descendants can still be tracked.
+4. Review the JSON locally and attach only relevant, reviewed data to an existing issue or a field feedback report.
+
+For a guided comparison, `mcp compare` prompts for a baseline, session switches and a final observation window (10 seconds each by default). Its JSON includes a separate built-in EOF control, checking whether a synthetic server stays alive with stdin open then exits when stdin is closed. Prompted phases are not verified user actions or measured EOF in the host.
+
+The watch report excludes real PIDs, arbitrary names, command lines, paths, environment variables, credentials and conversation data; it shows allowlisted process families and relative sample times. **It does not identify individual MCP servers or infer that a process is unused**, and never stops existing processes. Counts include all observed descendants, not only MCP. Sampling can miss processes and summed RSS can double-count shared memory. Actual sample intervals may be longer because process scanning takes time. A surviving or growing process tree is an observation, not a leak verdict.
+
+`mcp selftest` runs five small, offline synthetic stdio fixtures: normal response, timeout, early exit, a helper alive after tool discovery which the fixture then reaps, and an explicit EOF control. It exercises only the built-in fixtures, not an installed agent, a real MCP connection, or complete protocol conformance. The timeout kills only the directly owned test subprocess. No external commands or model requests are run.
+
+Exit codes: 0 for a completed observation or all expected fixture outcomes, 1 for an unexpected fixture result, 2 for invalid arguments/unobservable root, 130 if interrupted. Observation exit 0 does not mean the observed agent is healthy.
 
 ## Commands and Common Tasks
 
@@ -192,13 +256,13 @@ Probe URLs are fixed; the current command cannot change the API base URL, reques
 
 ## Contributing and feedback
 
-- Read the [contributing guide](CONTRIBUTING.md) for local tests and the PR process.
-- Read the [code of conduct](CODE_OF_CONDUCT.md) for community standards and conduct reporting.
-- Read the [security policy](SECURITY.md) for private vulnerability reporting.
+- Read the [contributing guide](https://github.com/x549d/ai-netdoctor/blob/main/CONTRIBUTING.md) for local tests and the PR process.
+- Read the [code of conduct](https://github.com/x549d/ai-netdoctor/blob/main/CODE_OF_CONDUCT.md) for community standards and conduct reporting.
+- Read the [security policy](https://github.com/x549d/ai-netdoctor/blob/main/SECURITY.md) for private vulnerability reporting.
 - File a [bug report](https://github.com/x549d/ai-netdoctor/issues/new?template=bug.yml) for a reproducible problem.
 - Open a [feature request](https://github.com/x549d/ai-netdoctor/issues/new?template=feature_request.yml) to explain a need, use case, and expected outcome.
 - Share [trial feedback](https://github.com/x549d/ai-netdoctor/issues/new?template=field-feedback.yml) about whether the tool helped narrow down a real connection problem.
 
 ## License
 
-This tool is available under the [MIT License](LICENSE) and is provided "as is", without warranty.
+This tool is available under the [MIT License](https://github.com/x549d/ai-netdoctor/blob/main/LICENSE) and is provided "as is", without warranty.
