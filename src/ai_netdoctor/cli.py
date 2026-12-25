@@ -23,6 +23,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Diagnose AI API connectivity and observe local AI agent process lifecycles.")
     parser.add_argument("--version", action="version", version=f"AI NetDoctor {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    menu = commands.add_parser("menu", help="Interactive console menu for everyday users")
+    menu.add_argument("--lang", choices=("zh", "en"), help="Menu language; defaults to system locale")
     check = commands.add_parser("check", help="Check one provider or all three")
     check.add_argument("provider", nargs="?", choices=tuple(TARGETS))
     check.add_argument("--all", action="store_true", help="Check all providers sequentially")
@@ -51,7 +53,14 @@ def main(argv=None):
     fixture.add_argument("--scenario", choices=("all", "normal", "timeout", "early-exit", "retained-child", "eof-control"), default="all")
     for command in (watch, compare, fixture):
         command.add_argument("--json", action="store_true", dest="as_json", help="Structured shareable report")
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv and sys.stdin.isatty() and sys.stdout.isatty():
+        argv = ["menu"]
     args = parser.parse_args(argv)
+    if args.command == "menu":
+        from .menu import run_menu
+        return run_menu(args.lang)
     if args.command == "doctor":
         if args.offline and (args.provider or args.proxy or args.repair):
             parser.error("offline mode cannot be combined with a provider, --proxy, or --repair")

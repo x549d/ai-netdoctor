@@ -67,6 +67,18 @@ python3 -m venv .venv
 
 Expect `AI NetDoctor 0.2.0` and `5/5` built-in simulations passed. This confirms installation and the offline simulations, **not real AI applications, models or account health**. If you see v0.1.2 or an unknown `doctor` command, check the source snapshot and virtual environment; the stable version lacks these features. If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
 
+## One-click interactive console
+
+After installing 0.2.0, run `ai-netdoctor` in an interactive terminal to open the menu, or explicitly run:
+
+```sh
+ai-netdoctor menu --lang en
+```
+
+On Windows, after installing into the source folder's `.venv`, **double-click `start-ai-netdoctor.cmd`**. For a PyPI install, double-click the environment's Scripts/ai-netdoctor.exe or run the command above. The launcher never installs software automatically.
+
+Enter a number: 1 all providers, 2 one provider, 3 safe retry/local HTTP/Mixed proxy, 4 offline checks, 5 process observation, 6 session comparison, 7 toggle Chinese/English, 0 exit. Pick a candidate by its number instead of typing a PID; results are in plain language. No system settings are changed or existing processes stopped; only selecting a network check sends key-free fixed HTTPS probes. Existing CLI commands and JSON stay compatible; a noninteractive invocation without arguments remains a usage error.
+
 ## Quick diagnosis for everyday users (v0.2.0)
 
 No log-reading skills required:
