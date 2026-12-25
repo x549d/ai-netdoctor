@@ -26,7 +26,7 @@ class MenuTests(unittest.TestCase):
     def test_exit_without_network_or_process_scan(self):
         code, out, diag, watch, compare = self.invoke(["0"])
         self.assertEqual(code, 0)
-        self.assertIn("一键诊断菜单", out)
+        self.assertIn("诊断向导", out)
         diag.assert_not_called()
         watch.assert_not_called()
         compare.assert_not_called()
@@ -34,7 +34,7 @@ class MenuTests(unittest.TestCase):
     def test_offline_return_to_menu(self):
         code, out, diag, _, _ = self.invoke(["4", "", "0"])
         self.assertEqual(code, 0)
-        self.assertEqual(out.count("一键诊断菜单"), 2)
+        self.assertEqual(out.count("诊断向导"), 2)
         self.assertTrue(diag.call_args.args[0].offline)
         self.assertEqual(diag.call_args.args[0].lang, "zh")
 
@@ -68,22 +68,24 @@ class MenuTests(unittest.TestCase):
         diag.assert_not_called()
         watch.assert_called_once_with(5678, 30, 5)
         self.assertIn("已回落", out)
-        self.assertIn("不能判定内存泄漏", out)
+        self.assertIn("不足以直接判定内存泄漏", out)
+        self.assertIn("1.0 MiB", out)
+        self.assertIn("无法确定哪个进程", out)
 
     def test_comparison_calls_independent_observer(self):
         _, out, _, _, compare = self.invoke(["6", "1", "", "0"])
         self.assertEqual(compare.call_args.args, (1234, 30, 5))
-        self.assertIn("未验证实际切换", out)
+        self.assertIn("不会验证您是否实际切换", out)
 
     def test_menu_uses_user_symptoms(self):
         _, out, _, _, _ = self.invoke(["0"])
-        self.assertIn("只有某一个 AI 连不上", out)
-        self.assertIn("AI 卡顿、电脑内存占用高", out)
+        self.assertIn("只有一个 AI 连不上", out)
+        self.assertIn("AI 卡顿、内存占用高", out)
         self.assertIn("不想联网", out)
 
     def test_language_toggle(self):
         _, out, _, _, _ = self.invoke(["7", "0"])
-        self.assertIn("Quick diagnosis menu", out)
+        self.assertIn("Diagnostic Menu", out)
 
     def test_eof_graceful_and_interrupt(self):
         code, _, _, _, _ = self.invoke([EOFError()])

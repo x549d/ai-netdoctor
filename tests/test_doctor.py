@@ -42,8 +42,9 @@ class DoctorTests(unittest.TestCase):
         code, output, probe, _ = self.invoke("--lang", "en", reports=[report(401)] * 3)
         self.assertEqual(code, 0)
         self.assertEqual([c.args[0] for c in probe.call_args_list], ["openai", "claude", "gemini"])
-        self.assertIn("Expected without a key", output)
+        self.assertIn("expected because this check does not send account credentials", output)
         self.assertIn("not web/app login", output)
+        self.assertIn("(401)", output)
         self.assertNotIn("private-test.invalid", output)
 
     def test_retry_explicit_same_route_and_no_secret(self):
@@ -53,7 +54,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual([c.args for c in probe.call_args_list], [("openai", url, 5.0), ("openai", url, 15)])
         self.assertIn("after retry", output)
-        self.assertIn("root cause not verified as fixed", output)
+        self.assertIn("not verified as resolved", output)
         self.assertNotIn("synthetic-password", output)
 
     def test_retry_only_once(self):
@@ -89,8 +90,10 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(code, 0)  # An HTTP response was received, but app health is unknown.
         self.assertIn("需处理", output)
         self.assertIn("建议：", output)
-        self.assertIn("有项目需要处理", output)
-        self.assertNotIn("本次网络探测和工具自检通过", output)
+        self.assertIn("有项目需要您进一步处理", output)
+        self.assertIn("（429）", output)
+        self.assertIn("未验证你的账号额度", output)
+        self.assertNotIn("本次网络连接检测与工具自检均已通过", output)
 
     def test_selftest_failure_return(self):
         code, output, _, _ = self.invoke("--offline", "--lang", "en", selftest_pass=False)

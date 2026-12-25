@@ -31,61 +31,69 @@ def network_message(report):
         return label, f"{cn}\n    建议：{cn_action}", f"{en}\n    Next: {en_action}"
 
     if status == 401:
-        return result("OK", "可以连接到服务，服务器已回应（401）。本次检查没有账号密钥，这是预期情况。",
-                      "如果你的 AI 应用仍无法使用，请在应用里检查登录状态或密钥。",
-                      "Service answered (401). Expected without a key.",
-                      "If your AI app still fails, check its sign-in or key in the app.")
+        return result("OK", "已连到检测的服务地址，服务器返回 401（需要登录或密钥）。本次未发送密钥，这是预期结果。",
+                      "若 AI 应用仍无法正常使用，请在应用内核对账号登录状态或接口密钥配置。",
+                      "The tested endpoint responded (401). Authentication is expected because this check does not send account credentials.",
+                      "If your AI app still fails, check its sign-in status or key settings inside the app.")
     if status is not None and 200 <= status < 300:
-        return result("OK", "可以连接到服务，服务器已回应。",
-                      "若应用仍失败，请检查应用登录状态、额度或设置；本检查未验证账号。",
-                      "Service answered over HTTPS.",
-                      "If the app still fails, check sign-in, quota or settings; account access is unverified.")
+        return result("OK", "已连到检测的服务地址，服务器返回成功状态。",
+                      "若应用仍无法使用，请检查应用内的账号登录状态、可用额度及设置（本次检测不验证账号有效性）。",
+                      "Connection succeeded over a secure channel.",
+                      "If the app still fails, check your sign-in status, quota, or app settings; account access is not verified by this check.")
     if status == 407 or message == "Proxy connection or CONNECT tunnel failed.":
-        return result("FAIL", "代理没有成功连接到目标服务。",
-                      "打开代理软件，确认已启动，并核对软件里的 HTTP/Mixed 端口或代理登录。",
-                      "Proxy could not confirm a connection to the service.",
-                      "Open your proxy app; check its HTTP/Mixed port and proxy sign-in.")
+        return result("FAIL", "无法通过当前代理连接到目标服务。",
+                      "请确认代理软件已正常运行，并核对软件中的本地端口（HTTP / 混合端口）及代理账号设置。",
+                      "The proxy could not establish a connection to the target service.",
+                      "Ensure your proxy app is running, and verify its local HTTP/Mixed port and proxy sign-in settings.")
     if status == 429:
-        return result("CHECK", "服务限制了本次请求（429），可能是请求过多或额度不足。",
-                      "先等待一会儿。仍失败时检查账户用量、额度，不要反复快速重试。",
-                      "Service limited the request (429): possible throttling or quota limit.",
-                      "Wait, then check usage/quota. Avoid repeated retries.")
+        return result("CHECK", "服务器限制了本次请求（429），可能是请求太频繁或服务端限流。本次未验证你的账号额度。",
+                      "请稍候片刻再试；若持续出现，请检查账号用量与剩余额度，避免短时间内反复重试。",
+                      "The service limited this request (429), possibly due to request volume or server-side limits. Your account quota was not checked.",
+                      "Wait briefly and check your account usage or quota. Avoid repeated rapid retries.")
     if status == 403:
-        return result("CHECK", "服务器拒绝本次访问（403）。",
-                      "检查账户权限、所处网络和服务支持的地区，不要绕过访问限制。",
-                      "Service refused this request (403).",
-                      "Check account permissions, network and supported regions; do not bypass restrictions.")
+        return result("CHECK", "服务器拒绝了此次访问请求（403）。",
+                      "请核对账号访问权限、当前网络环境以及服务支持的国家或地区，切勿尝试绕过访问限制。",
+                      "The server refused this access request (403).",
+                      "Check your account permissions, current network, and supported regions; do not attempt to bypass access restrictions.")
     if status is not None and status >= 500:
-        return result("CHECK", f"服务或中间网络返回错误（{status}）。",
-                      "查看服务状态，稍后再试；不一定是你的电脑故障。",
-                      f"Service or gateway returned {status}.",
-                      "Check service status and retry later; it may not be a problem on your computer.")
+        return result("CHECK", f"目标服务或中间网络暂时出现异常（错误代码 {status}）。",
+                      "建议查询该服务的官方运行状态并稍后重试，不一定是你的电脑故障。",
+                      f"The target service or an intermediate network reported a temporary error (code {status}).",
+                      "Check the service status page and try again later; this is not necessarily an issue on your computer.")
     if status is not None:
-        return result("CHECK", f"服务器有回应（{status}），但未确认请求成功。",
-                      "在 AI 应用中检查服务地址和连接设置。",
-                      f"HTTP {status} received; request success unconfirmed.",
-                      "Check the app's service address and connection settings.")
+        return result("CHECK", f"服务器已有响应，但未返回正常的成功状态（状态代码 {status}）。",
+                      "请检查 AI 应用内的服务地址及网络连接设置是否正确。",
+                      f"The server responded without confirming success (status code {status}).",
+                      "Check the service address and connection settings inside your AI app.")
     if message == "TLS verification or handshake failed.":
-        return result("FAIL", "安全连接验证没有通过，无法确认服务器身份。",
-                      "确认电脑日期和时间正确、系统证书已更新；不要关闭安全验证。",
-                      "Secure connection verification failed.",
-                      "Check system date/time and root certificate updates; do not disable certificate verification.")
+        return result("FAIL", "加密安全连接验证失败，无法确认目标服务器身份。",
+                      "请确认电脑的系统日期与时间准确、系统安全证书已更新；切勿关闭安全验证功能。",
+                      "Secure connection verification failed; the server identity could not be confirmed.",
+                      "Verify that your system date/time is accurate and system certificates are up to date; do not disable certificate verification.")
     if can_retry(report):
-        return result("FAIL", "连接等待太久或中途断开。",
-                      "确认网络可用，选择菜单 3 或 --repair 安全重试一次。",
-                      "Connection timed out or was interrupted.",
-                      "Check the network; choose menu 3 or --repair to retry once on the same route.")
+        return result("FAIL", "网络连接超时或传输中途断开。",
+                      "请确认当前网络畅通，随后可选择菜单第 3 项（或使用 --repair 参数）在当前连接方式下安全重试一次。",
+                      "The connection timed out or was interrupted.",
+                      "Check your internet connection, then choose menu option 3 or --repair to retry once on the same route.")
     if not next((s["ok"] for s in report["steps"] if s["stage"] == "dns"), False):
         if proxy:
-            return result("FAIL", "电脑无法找到代理地址。", "打开代理软件，核对代理地址及端口后再次检查。",
-                          "Proxy address could not be resolved.", "Check the proxy app, address and port, then retry.")
-        return result("FAIL", "电脑无法找到 AI 服务的网络地址。", "先确认能打开普通网页，重连网络后再次检查；持续失败请联系网络管理员。",
-                      "The service address could not be found.", "Check that ordinary websites open, reconnect and retry; contact your network administrator if it persists.")
+            return result("FAIL", "无法识别当前填写的代理地址。",
+                          "请打开代理软件，核对代理地址及端口号后重新检测。",
+                          "The specified proxy address could not be found.",
+                          "Open your proxy app, verify the proxy address and port, and try again.")
+        return result("FAIL", "无法获取该 AI 服务的网络地址。",
+                      "请先确认普通网页能否正常打开，重新连接网络后再次检测；若持续失败，请联系网络管理员。",
+                      "The network address for this AI service could not be found.",
+                      "Verify that ordinary websites load normally, reconnect to your network, and try again; contact your network administrator if this persists.")
     if proxy:
-        return result("FAIL", "电脑未能通过代理连上服务。", "确认代理软件已运行，填写正确的 HTTP/Mixed 端口后重试。",
-                      "Could not connect through the proxy.", "Check the proxy app and its HTTP/Mixed port, then retry.")
-    return result("FAIL", "电脑未能直接连上服务。", "确认普通网页能打开，检查 AI 应用的代理设置及服务状态。",
-                  "Could not connect directly.", "Check ordinary websites, app proxy settings and service status.")
+        return result("FAIL", "未能通过所选代理连接到目标服务。",
+                      "请确认代理软件处于运行状态，并核对本地端口（HTTP / 混合端口）填写无误后重试。",
+                      "Could not connect to the service through the selected proxy.",
+                      "Ensure your proxy app is running and verify its local HTTP/Mixed port before retrying.")
+    return result("FAIL", "未能直接连接到目标服务。",
+                  "请确认普通网页可以正常访问，并检查 AI 应用内的代理设置及官方服务状态。",
+                  "Could not connect directly to the service.",
+                  "Check that ordinary websites open normally, and review your AI app's proxy settings and the service status.")
 
 
 def run_doctor(args):
@@ -98,83 +106,89 @@ def run_doctor(args):
         text = labels[status] if zh else status
         say(f"[{text}] {chinese}", f"[{text}] {english}")
 
-    say(f"\n=== AI NetDoctor {__version__} | 检查结果 ===", f"\n=== AI NetDoctor {__version__} | Results ===")
-    say("安全检查：不会修改电脑设置、强制关闭应用或发送账户密钥。",
-        "Safe checks: no system changes, existing process termination, or API keys.")
+    say(f"\n=== AI NetDoctor {__version__} | 诊断结果 ===", f"\n=== AI NetDoctor {__version__} | Diagnostic Results ===")
+    say("安全声明：本次检测为只读操作，不会修改系统设置、关闭正在运行的应用或上传任何账号信息。",
+        "Safety notice: These checks are read-only and do not change system settings, close running apps, or send account credentials.")
     failed = False
     needs_attention = 0
     try:
         if not args.offline:
-            say("\n【第一部分：能不能连上 AI 服务】", "\n[Part 1: Can the AI services be reached?]")
-            say("本次通过你指定的代理检查。" if args.proxy else "本次直接联网，不使用电脑或环境中的代理；AI 应用可能使用不同的连接方式。",
-                "Network: explicitly supplied proxy." if args.proxy else "Network: direct (ignores system/environment proxies); the app may use a different route.")
+            say("\n【第一部分：AI 服务网络连接检测】", "\n[Part 1: AI Service Network Connectivity]")
+            say("当前连接方式：通过您指定的代理进行检测。" if args.proxy else "当前连接方式：直接连接网络（不读取系统或环境中的代理配置；您使用的 AI 应用可能采用不同的连接方式）。",
+                "Connection route: using the proxy you specified." if args.proxy else "Connection route: direct (ignores system/environment proxies; your AI app may use a different route).")
             for provider in (args.provider,) if args.provider else TARGETS:
-                name = ({"openai": "OpenAI 服务地址", "claude": "Claude 服务地址", "gemini": "Gemini 服务地址"}[provider] if zh else TARGETS[provider][0])
-                say(f"\n正在检查 {name}，请稍候……", f"\nChecking {name}; please wait...")
+                name = ({"openai": "OpenAI 服务", "claude": "Claude 服务", "gemini": "Gemini 服务"}[provider] if zh else TARGETS[provider][0])
+                say(f"\n正在检测 {name}，请稍候……", f"\nChecking {name}; please wait...")
                 report = diagnose(provider, args.proxy, args.timeout)
                 if args.repair and can_retry(report):
-                    row("INFO", f"{name}：临时网络异常，延长等待时间并原路重试一次。",
-                        f"{name}: transient transport failure; retrying once with a longer wait on the same route.")
+                    row("INFO", f"{name}：检测到临时网络波动，正在保持当前连接方式延长等待并重试一次。",
+                        f"{name}: temporary network interruption detected; retrying once with a longer wait on the same route.")
                     report = diagnose(provider, args.proxy, min(30, max(15, args.timeout * 2)))
                     if report["network_reachable"]:
-                        row("INFO", f"{name}：重试后已收到 HTTP 响应，不代表根因已解决。",
-                            f"{name}: HTTP now responded after retry; root cause not verified as fixed.")
+                        row("INFO", f"{name}：重试后已收到服务器响应，但不代表原问题已经解决。",
+                            f"{name}: server responded after retry; underlying cause is not verified as resolved.")
                 status, chinese, english = network_message(report)
                 row(status, f"{name}：{chinese}", f"{name}: {english}")
                 failed |= not report["network_reachable"]
                 needs_attention += status != "OK"
-            say("说明：能连接服务器不等于账号、额度或 AI 对话一定正常。",
-                "Network results cover key-free endpoint probes only, not web/app login, account quota, app permissions, or model invocation.")
+            say("说明：网络连接通过仅代表本机可抵达服务器，不包含账号登录状态、可用额度或实际对话功能的验证。",
+                "Note: Connectivity results cover credential-free server reachability only, not web/app login, account quota, app permissions, or model responses.")
         else:
-            say("离线模式：不访问网络。", "Offline mode: no network access.")
+            say("当前模式：离线自检（不访问网络）。", "Mode: offline self-check (no network access).")
 
-        say("\n【第二部分：本工具能不能正常工作】" if not args.offline else "\n【本工具能不能正常工作】",
-            "\n[Part 2: Is this diagnostic tool working?]" if not args.offline else "\n[Is this diagnostic tool working?]")
+        say("\n【第二部分：本机环境与工具自检】" if not args.offline else "\n【本机环境与工具自检】",
+            "\n[Part 2: Local Environment and Tool Self-Check]" if not args.offline else "\n[Local Environment and Tool Self-Check]")
         try:
             found, skipped = candidates()
             if found:
-                row("INFO", f"识别到 {len(found)} 个可能与 AI 应用有关的进程。数量多不代表故障。",
-                    f"Found {len(found)} recognized AI process candidates; a higher count does not prove a fault.")
+                row("INFO", f"发现 {len(found)} 个名称可能与 AI 应用有关的运行进程，数量多不代表故障。",
+                    f"Found {len(found)} recognized AI process candidates; multiple entries do not prove a fault.")
             else:
-                row("INFO", "未找到已知名称的 AI 进程；可能未运行或无法识别，并不代表故障。",
-                    "No recognized AI process names found; possibly closed or unrecognized, not a fault.")
+                row("INFO", "暂未找到已知名称的 AI 进程，可能未启动或无法识别，并不代表故障。",
+                    "No recognized AI process names found; the app may be closed or unrecognized, which does not prove a fault.")
             if skipped:
-                row("INFO", "部分进程不可观察，结果可能不完整。", "Some processes were not observable; results may be incomplete.")
+                row("INFO", "部分系统受限程序无法读取状态，统计结果可能不完全。",
+                    "Some system-restricted programs could not be inspected; counts may be incomplete.")
         except (OSError, ValueError):
             needs_attention += 1
-            row("CHECK", "无法读取本机进程列表。可在任务管理器查看，无需关闭进程。",
-                "Local process list unavailable; inspect your task manager without terminating processes.")
+            row("CHECK", "当前权限无法读取本机运行程序列表。您可直接打开系统任务管理器查看，无需手动结束任何程序。",
+                "Unable to read the list of running apps. You may inspect your system task manager without closing any apps.")
 
         try:
             result = selftest("all")
         except (OSError, ValueError):
-            row("FAIL", "无法启动内置模拟；重新安装本工具后重试离线诊断。", "Could not start built-in fixtures; reinstall this tool and retry offline diagnosis.")
+            row("FAIL", "无法启动工具内置自检模块，建议重新安装本工具后再进行离线检测。",
+                "Could not start the built-in self-check module; please reinstall this tool and retry offline diagnosis.")
             failed = True
         else:
             passed = sum(bool(item["passed"]) for item in result["checks"])
             count = len(result["checks"])
             if result["passed"]:
-                row("OK", f"工具自检：{passed}/{count} 项通过，可以正常运行内置测试。",
-                    f"Built-in simulations: {passed}/{count} passed; the diagnostic tool can run its own checks.")
+                row("OK", f"工具功能自检：{passed}/{count} 项通过，本工具运行正常。",
+                    f"Built-in self-check: {passed}/{count} passed; this diagnostic tool is working properly.")
             else:
-                row("FAIL", f"工具自检：{passed}/{count} 项通过。请重试离线诊断，仍失败则反馈项目问题。",
-                    f"Built-in simulations: {passed}/{count} passed. Retry offline diagnosis; report a tool issue if it persists.")
+                row("FAIL", f"工具功能自检：{passed}/{count} 项通过。建议重新运行离线检测，若仍未通过可向项目维护者反馈。",
+                    f"Built-in self-check: {passed}/{count} passed. Retry offline diagnosis, and report an issue if it persists.")
                 failed = True
-            say("说明：自检只测试本工具，不代表真实 AI 应用连接、聊天或模型运行正常。",
-                "The self-test checks only this tool, not real AI app connections, chats or models.")
-        say("\n【检查小结】", "\n[Summary]")
+            say("说明：此项自检仅用于验证本工具自身功能正常，不代表真实 AI 应用的联网、对话或模型服务正常。",
+                "Note: This self-check verifies only this tool itself, not live AI app connections, chats, or model services.")
+        say("\n【诊断小结】", "\n[Summary]")
         if failed:
-            say("有检查未通过。先按上面的建议操作，然后重新检查。", "Some checks did not pass. Follow the suggestions above and run again.")
+            say("部分检测项目未通过。请先参照上述建议进行排查，完成后重新运行检测。",
+                "Some checks did not pass. Please follow the recommendations above and run the check again.")
         elif needs_attention:
-            say("检查已完成，但有项目需要处理。请按对应建议操作。", "Checks completed, but some items need attention. Follow their suggestions.")
+            say("检测已完成，但有项目需要您进一步处理。请参照上方对应建议操作。",
+                "Checks completed, but some items require your attention. Please follow the corresponding recommendations above.")
         elif args.offline:
-            say("本工具离线自检已通过。要排查 AI 联网问题，请选择菜单 1 或 2。", "Offline self-test passed. Choose menu 1 or 2 to check AI service connectivity.")
+            say("本工具离线自检已全部通过。如需排查 AI 服务的网络连接问题，请返回菜单选择第 1 或第 2 项。",
+                "Offline self-check passed. To troubleshoot AI network connectivity, return to the menu and choose option 1 or 2.")
         else:
-            say("本次网络探测和工具自检通过；若应用仍异常，需要检查应用自身设置。", "The connectivity probes and tool self-test passed; if the app still fails, check its own settings.")
-        say("若 AI 应用卡顿：先保存工作，再正常关闭并重新打开；也可选择菜单 5 查看进程数量和内存。",
-            "If an AI app hangs: save your work and close/reopen it normally, or choose menu 5 to observe processes.")
-        say("没有修改电脑设置。详细技术报告可通过原有 check / mcp --json 命令生成，分享前请检查隐私。",
-            "No system changes made. For technical reports use check or mcp --json and review before sharing.")
+            say("本次网络连接检测与工具自检均已通过；若 AI 应用仍存在异常，请重点检查应用自身的账号与配置。",
+                "Network connectivity checks and the tool self-check passed. If the AI app still has issues, please check its own account and settings.")
+        say("若遇到 AI 应用运行卡顿，建议先保存当前工作，再正常关闭并重新启动应用；也可通过菜单第 5 项记录其后台组件与内存变化。",
+            "If an AI app becomes unresponsive, save your work and restart it normally, or use menu option 5 to monitor its background components and memory.")
+        say("本次检测未修改任何电脑设置。如需导出供技术人员分析的详细报告，可使用进阶命令（check 或 mcp --json），分享前请先确认隐私安全。",
+            "No system settings were changed. For detailed technical reports, use check or mcp --json and review them for privacy before sharing.")
     except KeyboardInterrupt:
         return 130
     return 1 if failed else 0

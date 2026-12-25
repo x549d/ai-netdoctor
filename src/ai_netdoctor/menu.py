@@ -22,12 +22,12 @@ def run_menu(lang=None):
                 value = default
             if value in allowed:
                 return value
-            say("请输入菜单中有效的编号。", "Enter a valid menu number.")
+            say("请输入菜单中显示的对应编号。", "Please enter a valid menu number.")
 
     def provider():
-        say("1. ChatGPT / OpenAI   2. Claude   3. Gemini   4. 全部   0. 返回",
-            "1. OpenAI   2. Claude   3. Gemini   4. All   0. Back")
-        selected = choice("你使用的是哪一个 AI 服务？请输入编号：", "Which AI service do you use? Enter a number: ", {"0", "1", "2", "3", "4"})
+        say("1. ChatGPT / OpenAI   2. Claude   3. Gemini   4. 全部服务   0. 返回上一级",
+            "1. ChatGPT / OpenAI   2. Claude   3. Gemini   4. All services   0. Back")
+        selected = choice("请选择需要检测的 AI 服务编号：", "Select the AI service to check: ", {"0", "1", "2", "3", "4"})
         return selected, {"1": "openai", "2": "claude", "3": "gemini", "4": None}.get(selected)
 
     def diagnosis(target=None, proxy=None, repair=False, offline=False):
@@ -37,94 +37,107 @@ def run_menu(lang=None):
         if code == 130:
             raise KeyboardInterrupt
         if code:
-            say("检查完成，请先处理上方标记为“未通过”的问题。", "Some checks did not pass; see the suggested actions above.")
+            say("检测已完成，请优先处理上方标注为“未通过”的项目。",
+                "Check completed. Please address the items marked as failed above.")
         else:
-            say("检查完成，请看上方小结和建议。",
-                "Check completed; see the summary and suggestions above.")
+            say("检测已完成，请查阅上方的诊断小结与处理建议。",
+                "Check completed. Please review the summary and recommendations above.")
 
     def select_process():
         try:
             rows, skipped = candidates()
         except (OSError, ValueError):
-            say("无法读取本机进程列表，请检查权限后重试。", "Cannot read local process list; check permissions and retry.")
+            say("暂时无法读取本机运行程序列表，请稍后重试。",
+                "Unable to read the local process list. Please try again later.")
             return None
         if not rows:
-            say("没有识别到 AI 进程。请打开 Codex/Claude 后重试。",
-                "No recognized AI processes. Open Codex/Claude and retry.")
+            say("暂未发现已知名称的 AI 进程（如 Codex、Claude、ChatGPT）。请确认应用已启动；也可能是本工具无法识别。",
+                "No recognized AI process names were found. Check whether the app is running; it may also be unrecognized.")
             return None
-        say("识别到以下可能与 AI 应用有关的进程。请选择你要观察的应用（数量不代表故障）：",
-            "Local process candidates (local only, not evidence of a fault):")
+        say("发现以下可能与 AI 应用有关的进程（同名记录不代表多个应用或故障）：",
+            "Found the following candidate processes (multiple or repeated names do not prove a fault):")
         for i, (pid, kind) in enumerate(rows, 1):
-            print(f" {i:>2}. {kind} (PID {pid})")
+            print(tr(f" {i:>2}. {kind}（进程编号 {pid}）", f" {i:>2}. {kind} (Process ID {pid})"))
         if skipped:
-            say("部分进程无法观察。", "Some processes were not observable.")
-        say("0. 返回", "0. Back")
-        value = choice("请选择列表编号：", "Select number: ", {str(i) for i in range(len(rows) + 1)})
+            say("提示：部分系统受限程序无法读取，未计入列表。",
+                "Note: Some system-restricted programs could not be inspected.")
+        say("如果无法确定哪个进程对应你的问题，请选 0 返回；本工具无法确认对话归属。", "If unsure which process is relevant, choose 0 to go back; chat ownership is not verified.")
+        say("0. 返回上一级", "0. Back")
+        value = choice("请输入需要观察的列表编号：", "Select a list number: ", {str(i) for i in range(len(rows) + 1)})
         return rows[int(value) - 1][0] if value != "0" else None
 
     def observe(guided):
         pid = select_process()
         if pid is None:
             return
-        say("只查看所选应用的进程和内存变化，不关闭应用，不检查账号或聊天是否正常。",
-            "Only observe the selected process and memory; no app is stopped and account/chat health is not checked.")
+        say("说明：本次仅记录所选应用的后台组件数量与内存占用变化，不会关闭任何程序，也不涉及账号或对话状态检查。",
+            "Note: This only records background component counts and memory usage for the selected app. No app will be closed, and account or chat health is not checked.")
         try:
             if guided:
-                say("约 90 秒：先保持空闲、再切换聊天、最后等待。无需发送新消息。",
-                    "About 90 s: baseline, switch, and after, about 30 s each. Do not send model requests.")
+                say("本次对比约需 90 秒，分为“静置记录—切换对话—再次静置”三个阶段，期间无需发送新消息。",
+                    "This guided check takes about 90 seconds across three stages (idle, switch chats, idle again). Do not send new messages.")
                 prompts = {
-                    "baseline": ("[1/3] 暂时不要操作 AI 应用，记录初始情况。", "[1/3] Leave the AI app idle."),
-                    "switch_prompt": ("[2/3] 在两个不重要的会话间切换，不发送新消息。", "[2/3] Switch between two noncritical sessions; do not send messages."),
-                    "after": ("[3/3] 暂时不要操作，等待查看变化。", "[3/3] Leave it idle and wait for results."),
+                    "baseline": ("[第 1/3 阶段] 请暂时不要操作该 AI 应用，正在记录初始状态。", "[Stage 1/3] Please leave the AI app idle while the baseline is recorded."),
+                    "switch_prompt": ("[第 2/3 阶段] 请在两个普通对话窗口之间切换，期间无需发送新消息。", "[Stage 2/3] Please switch between two ordinary chat sessions without sending new messages."),
+                    "after": ("[第 3/3 阶段] 请再次保持静置，等待记录最终变化。", "[Stage 3/3] Please leave the app idle again while final changes are recorded."),
                 }
                 result = compare(pid, 30, 5, announce=lambda phase: say(*prompts[phase]))
             else:
-                say("正在观察应用的进程数量和内存，约 30 秒，请稍候……", "Observing for about 30 seconds; please wait...")
+                say("正在记录所选应用的后台组件数量与内存变化，约需 30 秒，请稍候……",
+                    "Recording background components and memory usage for about 30 seconds; please wait...")
                 result = watch(pid, 30, 5)
         except (OSError, ValueError):
-            say("该进程已退出或无法观察，请重新选择。", "Process exited or cannot be observed; select again.")
+            say("所选应用已退出或无法继续读取状态，请重新选择。",
+                "The selected app has closed or can no longer be inspected. Please select again.")
             return
         first, last = result["samples"][0], result["samples"][-1]
         seconds = last["elapsed_seconds"]
         start, end = first["descendants"], last["descendants"]
         peak = result["peak_descendants"]
-        say(f"实际观察 {seconds:.1f} 秒：相关子进程开始 {start} 个，结束 {end} 个，最多 {peak} 个。",
-            f"Observed {seconds:.1f} s: descendants {start} -> {end}, peak {peak}.")
-        say(f"相关子进程内存占用总和最高 {result['peak_summed_rss_bytes']/1048576:.1f} MiB。",
-            f"Peak observed summed descendant RSS: {result['peak_summed_rss_bytes']/1048576:.1f} MiB.")
+        say(f"记录时长约 {seconds:.1f} 秒：关联后台组件初始 {start} 个，结束 {end} 个，期间峰值 {peak} 个。",
+            f"Recorded for {seconds:.1f} s: background components started at {start}, ended at {end}, with a peak of {peak}.")
+        say(f"关联后台组件累计内存占用峰值约为 {result['peak_summed_rss_bytes']/1048576:.1f} MiB。",
+            f"Peak combined memory usage of background components: {result['peak_summed_rss_bytes']/1048576:.1f} MiB.")
         if last["root_state"] != "observed" or any(s["snapshot_unavailable"] or s["rss_unavailable"] for s in result["samples"]):
-            say("部分进程或内存不可观察，结果可能不完整。", "Some processes or memory were not observable; results may be incomplete.")
-        say("\n【本次观察结论】", "\n[What was observed]")
+            say("提示：部分后台组件或内存数据因系统权限受限未能读取，统计结果可能不完全。",
+                "Note: Some background components or memory readings were inaccessible, so results may be incomplete.")
+        say("\n【观察结论】", "\n[Observation Summary]")
         if last["root_state"] != "observed":
-            say("观察结束时没有确认所选应用仍在运行，信息不足，不能判断是否有异常。", "The selected root was no longer confirmed at the end; insufficient evidence.")
+            say("观察结束时未能确认所选应用仍在运行，信息不足，暂无法判断是否存在异常。",
+                "The selected app was no longer confirmed running at the end; there is insufficient information to assess anomalies.")
         elif end > start:
-            say("观察结束时进程比开始多，原因还不能确认。建议稍等再观察，不要直接关闭进程。", "Extra descendants remained in this window; cause unconfirmed.")
+            say("观察结束时后台组件数量高于初始值，但具体原因尚无法确认。建议稍后再次观察，请勿直接强制关闭程序。",
+                "Background component count remained higher than at the start, though the cause is unconfirmed. Consider checking again later rather than force-closing programs.")
         elif peak > start and end <= start:
-            say("进程数量已回落到开始时的数量或更少。", "Observed descendant count returned to baseline or below.")
+            say("后台组件数量在上升后已回落至初始水平或更低。",
+                "Background component count rose temporarily and has returned to or below the starting level.")
         else:
-            say("这段时间进程数量没有明显增加。", "No increase in observed descendant count in this window.")
+            say("本次观察期间，后台组件数量未出现明显增长。",
+                "No noticeable increase in background component count was observed during this period.")
         if guided:
             passed = result["eof_control"]["passed"]
-            say("本工具独立退出模拟自检：" + ("通过" if passed else "未通过"),
-                "Independent built-in EOF simulation: " + ("PASS" if passed else "FAIL"))
-            say("步骤是操作提示，未验证实际切换或退出时机。", "Phases are prompts only; actual switches, subscription release and cleanup timing are unverified.")
-        say("注意：这些进程未必都是 AI 工具进程；内存可能重复计算，短时间观察不能判定内存泄漏。",
-            "Descendants are not necessarily MCP servers; RSS may double-count and short observations cannot diagnose leaks.")
+            say("工具内置关闭响应自检：" + ("通过" if passed else "未通过"),
+                "Built-in exit-handling self-check: " + ("PASS" if passed else "FAIL"))
+            say("说明：上述阶段仅为操作引导，工具不会验证您是否实际切换了对话或具体的资源释放时机。",
+                "Note: Stage prompts are guidance only; actual chat switches, session release, and cleanup timing are not verified.")
+        say("提示：统计结果仅包含观察到的相关子进程，并不一定是 MCP 服务，内存数值可能存在重复计入，短时间观察不足以直接判定内存泄漏。",
+            "Note: Counts include observed descendant processes, not necessarily MCP servers. Combined memory may be double-counted, and a short observation cannot confirm a memory leak.")
 
     try:
         while True:
-            say(f"\n=== AI NetDoctor {__version__} | 一键诊断菜单 ===",
-                f"\n=== AI NetDoctor {__version__} | Quick diagnosis menu ===")
-            say("请选择你遇到的情况。工具只检查，不会擅自改变电脑设置。", "Choose the problem that best matches yours. Checks do not change your system settings.")
-            say(" 1. 不知道哪里出了问题 / 检查全部 AI（直接联网）", " 1. Not sure what is wrong / check all AI services (online)")
-            say(" 2. 只有某一个 AI 连不上（直接联网）", " 2. Only one AI service will not connect (online)")
-            say(" 3. 网络经常断开，或者我正在使用代理（安全重试）", " 3. Connection drops or I use a proxy (safe retry)")
-            say(" 4. 不想联网，只检查本工具能否正常使用", " 4. Check this tool without going online")
-            say(" 5. AI 卡顿、电脑内存占用高（查看进程和内存）", " 5. AI freezes or high memory use (observe processes)")
-            say(" 6. 切换聊天后变卡（对比切换前后）", " 6. AI slows down after switching chats (compare)")
-            say(" 7. 切换中文 / English", " 7. Switch language (Chinese/English)")
-            say(" 0. 退出", " 0. Exit")
-            action = choice("请选择最符合你情况的编号：", "Enter a number and press Enter: ", set("01234567"))
+            say(f"\n=== AI NetDoctor {__version__} | 诊断向导 ===",
+                f"\n=== AI NetDoctor {__version__} | Diagnostic Menu ===")
+            say("请根据遇到的问题选择对应编号。本工具仅执行只读检测，不会更改电脑设置。",
+                "Select the option that best matches your issue. All checks are read-only and do not change system settings.")
+            say(" 1. 不知道哪里出了问题（检查 OpenAI、Claude、Gemini 服务地址，直连）", " 1. Not sure what is wrong (check OpenAI, Claude, Gemini endpoints directly)")
+            say(" 2. 只有一个 AI 连不上（检测单个服务地址，直连）", " 2. Check network connectivity for one AI service (online)")
+            say(" 3. 网络经常断开，或我在使用代理（安全重试）", " 3. Unstable network or proxy check (with safe retry)")
+            say(" 4. 不想联网，只检查本工具是否正常", " 4. Check this tool offline (no network access)")
+            say(" 5. AI 卡顿、内存占用高（观察后台进程和内存）", " 5. Check AI app slowdowns or high memory usage (monitor app)")
+            say(" 6. 切换对话后变卡（对比切换前后状态）", " 6. Check slowdowns after switching chats (before/after comparison)")
+            say(" 7. 切换界面语言（中文 / English）", " 7. Switch language (Chinese / English)")
+            say(" 0. 退出程序", " 0. Exit")
+            action = choice("请输入对应编号并按回车键：", "Enter a number and press Enter: ", set("01234567"))
             if action == "0":
                 return 0
             if action == "7":
@@ -139,33 +152,34 @@ def run_menu(lang=None):
                 if action == "2":
                     diagnosis(target=target)
                 else:
-                    say("1. 直连（不使用环境代理）  2. 本机 HTTP/Mixed 代理  0. 返回",
-                        "1. Direct (ignores environment proxies)  2. Local HTTP/Mixed proxy  0. Back")
-                    route = choice("你是否使用了代理软件？请选择连接方式：", "Choose a route: ", {"0", "1", "2"})
+                    say("1. 直接连接网络（不使用系统代理）  2. 通过本机代理软件连接（HTTP / 混合端口）  0. 返回上一级",
+                        "1. Direct connection (ignores system proxies)  2. Local proxy app (HTTP / Mixed port)  0. Back")
+                    route = choice("请选择当前的网络连接方式：", "Select your connection method: ", {"0", "1", "2"})
                     if route == "0":
                         continue
                     proxy = None
                     if route == "2":
                         while True:
-                            port = input(tr("在代理软件设置中查找 HTTP/Mixed 端口，输入数字（0 返回）：", "Enter local HTTP/Mixed port (0 to go back): ")).strip()
+                            port = input(tr("请查看代理软件设置中的本地端口（通常标为 HTTP 或混合端口），输入数字（输入 0 返回）：",
+                                            "Find the local HTTP or Mixed port in your proxy app settings and enter the number (0 to go back): ")).strip()
                             if port == "0":
                                 break
                             if port.isascii() and port.isdecimal() and len(port) <= 5 and 1 <= int(port) <= 65535:
                                 proxy = f"http://127.0.0.1:{int(port)}"
                                 break
-                            say("请输入 1 到 65535 的端口号。", "Enter a port from 1 to 65535.")
+                            say("端口号无效，请输入 1 到 65535 之间的整数。", "Invalid port. Please enter a number between 1 and 65535.")
                         if proxy is None:
                             continue
-                    say("如果网络暂时中断，工具会在同一连接方式下多等一会儿并重试一次，不改变电脑设置。",
-                        "Retry selected transient timeouts or interruptions once on the same route; no settings changes or TLS bypass.")
+                    say("若遇临时连接超时或中断，工具将在保持当前连接方式不变的前提下，延长等待时间并重试一次，不会更改系统设置。",
+                        "If a temporary timeout or interruption occurs, this tool will wait longer and retry once on the same route without changing system settings or security checks.")
                     diagnosis(target=target, proxy=proxy, repair=True)
             elif action == "4":
                 diagnosis(offline=True)
             elif action in {"5", "6"}:
                 observe(guided=action == "6")
-            input(tr("\n按回车键返回菜单……", "\nPress Enter to return to the menu..."))
+            input(tr("\n按回车键返回主菜单……", "\nPress Enter to return to the menu..."))
     except EOFError:
         return 0
     except KeyboardInterrupt:
-        say("\n已退出，没有修改系统设置。", "\nExited without modifying system settings.")
+        say("\n已退出程序，未对系统设置做任何修改。", "\nExited without modifying any system settings.")
         return 130
