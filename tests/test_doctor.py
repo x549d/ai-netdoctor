@@ -84,6 +84,14 @@ class DoctorTests(unittest.TestCase):
                 self.assertEqual(network_message(report(st))[0], code)
         self.assertEqual(network_message(report(message="HTTPS connection failed.", dns=False))[0], "FAIL")
 
+    def test_warning_summary_is_not_all_clear(self):
+        code, output, _, _ = self.invoke("openai", "--lang", "zh", reports=[report(429)])
+        self.assertEqual(code, 0)  # An HTTP response was received, but app health is unknown.
+        self.assertIn("需处理", output)
+        self.assertIn("建议：", output)
+        self.assertIn("有项目需要处理", output)
+        self.assertNotIn("本次网络探测和工具自检通过", output)
+
     def test_selftest_failure_return(self):
         code, output, _, _ = self.invoke("--offline", "--lang", "en", selftest_pass=False)
         self.assertEqual(code, 1)

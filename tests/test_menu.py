@@ -68,12 +68,18 @@ class MenuTests(unittest.TestCase):
         diag.assert_not_called()
         watch.assert_called_once_with(5678, 30, 5)
         self.assertIn("已回落", out)
-        self.assertIn("不能判定泄漏", out)
+        self.assertIn("不能判定内存泄漏", out)
 
     def test_comparison_calls_independent_observer(self):
         _, out, _, _, compare = self.invoke(["6", "1", "", "0"])
         self.assertEqual(compare.call_args.args, (1234, 30, 5))
         self.assertIn("未验证实际切换", out)
+
+    def test_menu_uses_user_symptoms(self):
+        _, out, _, _, _ = self.invoke(["0"])
+        self.assertIn("只有某一个 AI 连不上", out)
+        self.assertIn("AI 卡顿、电脑内存占用高", out)
+        self.assertIn("不想联网", out)
 
     def test_language_toggle(self):
         _, out, _, _, _ = self.invoke(["7", "0"])

@@ -77,7 +77,7 @@ ai-netdoctor menu --lang en
 
 On Windows, after installing into the source folder's `.venv`, **double-click `start-ai-netdoctor.cmd`**. For a PyPI install, double-click the environment's Scripts/ai-netdoctor.exe or run the command above. The launcher never installs software automatically.
 
-Enter a number: 1 all providers, 2 one provider, 3 safe retry/local HTTP/Mixed proxy, 4 offline checks, 5 process observation, 6 session comparison, 7 toggle Chinese/English, 0 exit. Pick a candidate by its number instead of typing a PID; results are in plain language. No system settings are changed or existing processes stopped; only selecting a network check sends key-free fixed HTTPS probes. Existing CLI commands and JSON stay compatible; a noninteractive invocation without arguments remains a usage error.
+Choose the symptom: 1 not sure what is wrong (all services, direct), 2 one AI will not connect, 3 connection drops or proxy (safe retry), 4 check this tool offline, 5 freezes/high memory, 6 slows down after switching chats, 7 toggle Chinese/English, 0 exit. Findings, next steps and a summary are shown separately; a server response does not establish account or chat health. Pick a candidate by its number instead of typing a PID; results are in plain language. No system settings are changed or existing processes stopped; only selecting a network check sends key-free fixed HTTPS probes. Existing CLI commands and JSON stay compatible; a noninteractive invocation without arguments remains a usage error.
 
 ## Quick diagnosis for everyday users (v0.2.0)
 
