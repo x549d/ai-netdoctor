@@ -23,22 +23,23 @@ In direct mode, DNS/TCP checks target the API hostname and port 443. With a prox
 
 ## Installation and Quick Start
 
-> **Version notice:** The current public stable v0.1.2 supports only `check`. `doctor` and `mcp` are unreleased v0.2.0 preview features. Installing from PyPI, pipx or the latest Release will not give you these new commands. Preview testers should install the exact reviewed source snapshot linked in [PR #6](https://github.com/x549d/ai-netdoctor/pull/6) after maintainer review.
+This page describes v0.2.0. The `doctor` and `mcp` commands require v0.2.0 or later; v0.1.x supports network checks only. Check the installed version before running the new commands.
 
-### Stable version (network checks)
+### PyPI / pipx (published versions)
 
 Install from [PyPI](https://pypi.org/project/ai-netdoctor/) with Python 3.10 or later, then run the CLI.
 
 ```bash
-python -m pip install ai-netdoctor
-ai-netdoctor check openai
+python -m pip install --upgrade ai-netdoctor
+ai-netdoctor --version
+ai-netdoctor doctor --offline --lang en
 ```
 
-If you already use pipx, `pipx install ai-netdoctor` installs the CLI in its own environment. Wheels are also available on [GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest).
+If you already use pipx, `pipx install ai-netdoctor` (or `pipx upgrade ai-netdoctor` for an existing installation) installs the CLI in its own environment. Run `doctor` only if `--version` reports 0.2.0 or later. Wheels are also available on [GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest).
 
-### Preview version (quick diagnosis and MCP)
+### Install from source
 
-You need **Python 3.10 or later**. Download and extract the reviewed exact-commit source ZIP from the PR #6 preview notes. Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access for build and runtime dependencies; the installed offline check requires no network.
+You need **Python 3.10 or later**. Download and extract the source ZIP from the reviewed [v0.2.0 release tag](https://github.com/x549d/ai-netdoctor/releases/tag/v0.2.0), once available; before release, use the exact reviewed preview commit linked in [PR #6](https://github.com/x549d/ai-netdoctor/pull/6). Open a terminal in the directory containing `pyproject.toml`. Installation requires internet access for build and runtime dependencies; the installed offline check requires no network.
 
 #### Windows / PowerShell
 
@@ -66,7 +67,7 @@ python3 -m venv .venv
 
 Expect `AI NetDoctor 0.2.0` and `5/5` built-in simulations passed. This confirms installation and the offline simulations, **not real AI applications, models or account health**. If you see v0.1.2 or an unknown `doctor` command, check the source snapshot and virtual environment; the stable version lacks these features. If your system reports that venv or pip is missing, install the corresponding Python components through your system's package manager first.
 
-## Quick diagnosis for everyday users (v0.2.0 preview)
+## Quick diagnosis for everyday users (v0.2.0)
 
 No log-reading skills required:
 
@@ -82,10 +83,10 @@ ai-netdoctor doctor --offline --lang en
 
 Explicitly use `--proxy http://127.0.0.1:7897` (example port) for proxy checks; otherwise the probe uses direct connectivity, ignoring system/environment proxies. No system settings are modified, existing processes are never killed, TLS verification and access controls are not bypassed, and no API key is sent. Plain-language steps guide manual fixes. Automatic retries can resolve transient connection interruptions but do not guarantee an app repair. An OK label applies only to that check; HTTP 401 is expected without credentials, not proof of app login, model access, or quota. Exit 1 means target reachability was not confirmed or built-in simulations failed; 0 means selected targets answered with non-407 HTTP responses and simulations passed (warnings may still need attention); 2 means invalid arguments; 130 means interrupted.
 
-## Experimental: MCP Lifecycle Diagnostics (v0.2.0 preview)
+## Experimental: MCP Lifecycle Diagnostics (v0.2.0)
 
 One CLI, no API key, no background service. The new process mode adds only the cross-platform `psutil` dependency.
-These commands are available in v0.2.0 source builds; v0.1.x does not include them.
+These commands are available in v0.2.0 or later; v0.1.x does not include them.
 
 ```sh
 ai-netdoctor mcp list
@@ -103,7 +104,7 @@ ai-netdoctor mcp selftest
 
 For a guided comparison, `mcp compare` prompts for a baseline, session switches and a final observation window (10 seconds each by default). Its JSON includes a separate built-in EOF control, checking whether a synthetic server stays alive with stdin open then exits when stdin is closed. Prompted phases are not verified user actions or measured EOF in the host.
 
-The watch report excludes real PIDs, arbitrary names, command lines, paths, environment variables, credentials and conversation data; it shows allowlisted process families and relative sample times. **It does not identify individual MCP servers or infer that a process is unused**, and never stops existing processes. Counts include all observed descendants, not only MCP. Sampling can miss processes and summed RSS can double-count shared memory. A surviving or growing process tree is an observation, not a leak verdict.
+The watch report excludes real PIDs, arbitrary names, command lines, paths, environment variables, credentials and conversation data; it shows allowlisted process families and relative sample times. **It does not identify individual MCP servers or infer that a process is unused**, and never stops existing processes. Counts include all observed descendants, not only MCP. Sampling can miss processes and summed RSS can double-count shared memory. Actual sample intervals may be longer because process scanning takes time. A surviving or growing process tree is an observation, not a leak verdict.
 
 `mcp selftest` runs five small, offline synthetic stdio fixtures: normal response, timeout, early exit, a helper alive after tool discovery which the fixture then reaps, and an explicit EOF control. It exercises only the built-in fixtures, not an installed agent, a real MCP connection, or complete protocol conformance. The timeout kills only the directly owned test subprocess. No external commands or model requests are run.
 

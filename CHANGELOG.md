@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.2.0 (preview)
+## v0.2.0
 
 - 增加普通用户中英文一键诊断、离线模式、解决步骤与显式启用的临时连接异常原路一次重试；不新增依赖或修改系统设置。
 - 增加 `mcp list`、`mcp watch`、`mcp compare` 与 `mcp selftest`，支持只读进程树观察、脱敏 JSON 和内置离线 stdio 模拟。

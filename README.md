@@ -23,22 +23,23 @@ AI NetDoctor 是一款轻量级 Python 命令行工具，用于 AI API 网络连
 
 ## 安装与快速开始
 
-> **版本提示：** 当前公开稳定版 v0.1.2 只支持 `check`。`doctor` 和 `mcp` 是尚未发布的 v0.2.0 预览功能。不要用 PyPI、pipx 或 latest Release 安装旧版后尝试新命令。预览版试用者应在维护者审查后通过 [PR #6](https://github.com/x549d/ai-netdoctor/pull/6) 中的指定提交源码快照安装。
+本页介绍 v0.2.0 功能。`doctor` 和 `mcp` 需要 v0.2.0 或更新版本；旧版 v0.1.x 仅支持网络检查。先检查版本，再使用对应命令。
 
-### 稳定版（网络检查）
+### PyPI / pipx（已发布版本）
 
 使用 Python 3.10 或更高版本，从 [PyPI](https://pypi.org/project/ai-netdoctor/) 安装后即可运行 CLI。
 
 ```bash
-python -m pip install ai-netdoctor
-ai-netdoctor check openai
+python -m pip install --upgrade ai-netdoctor
+ai-netdoctor --version
+ai-netdoctor doctor --offline --lang zh
 ```
 
-如果已安装 pipx，也可以运行 `pipx install ai-netdoctor`，让 CLI 使用独立的环境。[GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest) 提供 wheel 下载。
+如果已安装 pipx，也可以运行 `pipx install ai-netdoctor`（已有安装用 `pipx upgrade ai-netdoctor`），让 CLI 使用独立的环境。仅在 `--version` 显示 0.2.0 或更高版本时执行 `doctor`。[GitHub Releases](https://github.com/x549d/ai-netdoctor/releases/latest) 提供 wheel 下载。
 
-### 预览版（普通用户一键诊断、MCP）
+### 从源码安装
 
-需要 **Python 3.10 或更高版本**。从 PR #6 的试用说明下载已审查的精确提交源码 ZIP 并解压，再进入包含 `pyproject.toml` 的目录。安装需要联网下载构建及运行依赖；安装后可以完全离线自检。
+需要 **Python 3.10 或更高版本**。从已审查的 [v0.2.0 发布标签](https://github.com/x549d/ai-netdoctor/releases/tag/v0.2.0)（如已发布）下载源码 ZIP 并解压；发布前试用请使用 [PR #6](https://github.com/x549d/ai-netdoctor/pull/6) 的指定提交。进入包含 `pyproject.toml` 的目录。安装需要联网下载构建及运行依赖；安装后可以完全离线自检。
 
 #### Windows / PowerShell
 
@@ -66,7 +67,7 @@ python3 -m venv .venv
 
 看到 `AI NetDoctor 0.2.0` 和内置模拟 `5/5` 通过即可确认安装和离线模拟正常；**不代表真实 AI 应用、模型或账户正常**。如果版本是 v0.1.2 或提示 `doctor` 不存在，说明装的是稳定旧版，请检查下载的源码及所用虚拟环境。若系统提示缺少 venv 或 pip，请先通过系统的软件包管理器安装对应的 Python 组件。
 
-## 普通用户：一键诊断（v0.2.0 预览版）
+## 普通用户：一键诊断（v0.2.0）
 
 不懂日志也能用。安装后运行：
 
@@ -82,10 +83,10 @@ ai-netdoctor doctor --offline --lang zh
 
 使用代理时可显式指定 `--proxy http://127.0.0.1:7897`（端口只是示例），否则直连、不使用系统或环境代理。工具不更改系统设置、不会自动杀进程、绕过证书验证或访问限制，不发送 API Key。它给出具体手动解决步骤；自动重试仅能缓解暂时性连接问题，不能保证修复应用。状态标签“正常”只表示对应检查通过；401 是无密钥探测的预期响应，不代表登录、模型或额度可用。退出码 1：至少一个目标可达性未确认或内置模拟失败；0：所选目标有非 407 HTTP 响应且模拟通过（警告仍需检查）；2：参数错误；130：中断。
 
-## 实验功能：MCP 生命周期诊断（v0.2.0 预览版）
+## 实验功能：MCP 生命周期诊断（v0.2.0）
 
 无需 API Key，无需后台服务，仍使用同一个 CLI。进程模式仅新增跨平台依赖 `psutil`。
-以下命令适用于 v0.2.0 源码构建；v0.1.x 不包含这些命令。
+以下命令适用于 v0.2.0 或更新版本；v0.1.x 不包含这些命令。
 
 ```sh
 ai-netdoctor mcp list
@@ -102,7 +103,7 @@ ai-netdoctor mcp selftest
 
 `mcp compare` 提示基线观察、切换会话、切换后观察三个阶段（默认各 10 秒），并在同一 JSON 报告中附上独立内置 EOF 控制测试，验证模拟服务可在保持输入打开时存活，在关闭标准输入后退出。阶段标签不证明用户真的切换了会话，也不证明实际 Agent 已发送 EOF。
 
-观察报告不输出真实 PID、任意进程名称、命令行参数、路径、环境变量、凭证及对话内容，只包含固定分类与相对采样时间。**不判断哪个进程一定是 MCP 服务或已无用**，也不会终止现有进程。统计范围包含所有可观测的子孙进程；采样可能遗漏进程，RSS 总和可能重复计算共享内存。进程存活或增长并不等同于内存泄漏。
+观察报告不输出真实 PID、任意进程名称、命令行参数、路径、环境变量、凭证及对话内容，只包含固定分类与相对采样时间。**不判断哪个进程一定是 MCP 服务或已无用**，也不会终止现有进程。统计范围包含所有可观测的子孙进程；采样可能遗漏进程，实际采样间隔会因系统扫描耗时而延长，RSS 总和可能重复计算共享内存。进程存活或增长并不等同于内存泄漏。
 
 `mcp selftest` 运行五种内置离线模拟：正常响应、超时、提前退出、工具发现响应后辅助进程仍存活（随后由模拟进程回收）、显式 EOF 控制测试。只验证内置场景，不测试已安装 Agent、真实 MCP 连接或完整协议兼容性。超时只终止工具自行启动的测试子进程，不执行外部命令或调用模型。
 
